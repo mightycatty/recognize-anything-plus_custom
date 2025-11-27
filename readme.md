@@ -41,21 +41,19 @@ PS:
 - Prepare config file
 
 ```bash
-cp ./configs/default.yaml my_config.ymal # make necessary modifications
+cp ./src/conf/config.yaml my_config.yaml # make necessary modifications
 ```
-
-or put into opt in args, e.g.: --opt enable_alignment_loss=False --opt alignment_loss_weight=True. Will overwrite config
-in *.yaml
 
 - Start training
 
 ```bash
-torchrun --nproc_per_node=8 ./src/main.py train \
-  --model-type ram_plus \
-  --config ./configs/default.yaml  \
-  --checkpoint /where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
-  --output-dir outputs/exp_test 
+torchrun --nproc_per_node=8 src/main.py \
+    mode=train \
+    train_args.checkpoint=/where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
+    train_args.output_dir=outputs/exp_test \
+    model_config.batch_size=64
 ```
+Note: You can override any config value from the command line using `key=value` syntax.
 
 Config Examples:
 
@@ -64,16 +62,15 @@ Config Examples:
 Freeze all layers of RAM++ and train only description embedding (similar to linear-probe or prompt-tuning).
 
 ```bash
-torchrun --nproc_per_node=8 ./src/main.py train \
-  --model-type ram_plus \
-  --config ./configs/default.yaml  \
-  --checkpoint /where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
-  --output-dir outputs/exp_test \
-  --opt enable_alignment_loss=False \
-  --opt freeze_visual_encoder=True \
-  --opt freeze_tagging_head=True \
-  --opt freeze_label_embed=False \
-  --opt loss=bce
+torchrun --nproc_per_node=8 src/main.py \
+    mode=train \
+    train_args.checkpoint=/where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
+    train_args.output_dir=outputs/exp_test \
+    model_config.enable_alignment_loss=False \
+    model_config.freeze_visual_encoder=True \
+    model_config.freeze_tagging_head=True \
+    model_config.freeze_label_embed=False \
+    model_config.loss=bce
 ```
 
 2. Multi task training(classification and alignment loss)
@@ -82,34 +79,31 @@ Unfreeze tagging head and freeze description embedding(
 for openset tagging capability).
 
 ```bash
-torchrun --nproc_per_node=8 ./src/main.py train \
-  --model-type ram_plus \
-  --config ./configs/default.yaml  \
-  --checkpoint /where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
-  --output-dir outputs/exp_test \
-  --opt enable_alignment_loss=True \
-  --opt freeze_visual_encoder=True \
-  --opt freeze_tagging_head=False \
-  --opt freeze_label_embed=True \
-  --opt loss=bce
+torchrun --nproc_per_node=8 src/main.py \
+    mode=train \
+    train_args.checkpoint=/where_you_put_the_pretrained_checkpoint/ram_plus_swin_large_14m.pth \
+    train_args.output_dir=outputs/exp_test \
+    model_config.enable_alignment_loss=True \
+    model_config.freeze_visual_encoder=True \
+    model_config.freeze_tagging_head=False \
+    model_config.freeze_label_embed=True \
+    model_config.loss=bce
 ```
 
 #### Testing
 
 ```bash
-python ./src/main.py predict \
-  --config ./configs/default.yaml  \
-  --checkpoint your_finetuned_checkpoint.pth \
-  --output-dir outputs/exp_test \
-  --predict \
-  --image to_test_image_or_folder \
-  --save_json result.json
+python src/main.py \
+    mode=predict \
+    predict_args.checkpoint=your_finetuned_checkpoint.pth \
+    predict_args.image=to_test_image_or_folder \
+    predict_args.save_json=result.json
 ```
 
 ### Helpful script
 ```bash
 # script for converting yolo dataset to ram++ training dataset
-python tools/convert_yolo_dataset.py
+python src/tools/convert_yolo_dataset.py
 ```
 
 ### Acknowledgements
